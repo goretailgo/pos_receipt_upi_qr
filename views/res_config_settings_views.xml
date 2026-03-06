@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_pos_upi" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.pos.upi.qr</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="point_of_sale.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//block[@id='pos_bills_and_receipts_section']" position="after">
+                <block id="pos_upi_qr_section" title="UPI QR Code Payment">
+                    <setting string="Enable UPI QR Code on Receipt" help="Show UPI QR Code on POS receipt so customers can pay by scanning">
+                        <field name="pos_show_upi_qr" widget="boolean_toggle"/>
+                    </setting>
+                    <setting string="UPI ID" help="Your UPI ID e.g. khatridesigner@upi or 9XXXXXXXXX@paytm">
+                        <field name="pos_upi_id" placeholder="e.g. khatridesigner@upi"/>
+                    </setting>
+                    <setting string="Merchant Name" help="Name shown on customer UPI payment screen">
+                        <field name="pos_upi_merchant_name" placeholder="e.g. Khatri Designer"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>
