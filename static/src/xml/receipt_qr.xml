@@ -2,17 +2,18 @@
 <templates id="template" xml:space="preserve">
     <t t-name="point_of_sale.OrderReceipt" t-inherit="point_of_sale.OrderReceipt" t-inherit-mode="extension">
         <xpath expr="//div[hasclass('after-footer')]" position="after">
-            <t t-if="order.config.show_upi_qr and order.config.upi_id">
+            <t t-set="grgUpi" t-value="grgUpiData(order)"/>
+            <t t-if="grgUpi.show">
                 <div style="text-align:center; margin-top:10px; padding:8px 4px; border-top:1px dashed #999; border-bottom:1px dashed #999;">
                     <div style="font-weight:bold; font-size:12px; margin-bottom:3px;">Pay via UPI</div>
                     <div style="font-size:10px; color:#666; margin-bottom:6px;">GPay · PhonePe · Paytm · Any UPI App</div>
-                    <img t-att-src="getUpiQrUrl(order)" width="180" height="180"
+                    <img t-if="grgUpi.src" t-att-src="grgUpi.src" width="180" height="180"
                         style="border:1px solid #ddd; border-radius:4px; display:block; margin:0 auto 6px;"/>
                     <div style="font-size:14px; font-weight:bold; color:#1a7a4a;">
-                        Rs. <t t-esc="order.amount_total.toFixed(2)"/>
+                        Rs. <t t-esc="grgUpi.amount"/>
                     </div>
                     <div style="font-size:10px; color:#888; margin-top:3px;">
-                        UPI: <t t-esc="order.config.upi_id"/>
+                        UPI: <t t-esc="grgUpi.upiId"/>
                     </div>
                 </div>
             </t>

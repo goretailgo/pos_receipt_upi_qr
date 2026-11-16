@@ -11,7 +11,6 @@
     ],
     'assets': {
         'point_of_sale._assets_pos': [
-            'pos_receipt_qr/static/src/js/qrious.min.js',
             'pos_receipt_qr/static/src/js/receipt_qr.js',
             'pos_receipt_qr/static/src/xml/receipt_qr.xml',
         ],
