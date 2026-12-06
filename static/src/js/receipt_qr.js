@@ -72,9 +72,10 @@ function _upiString(cfg, amount) {
 }
 
 patch(OrderReceipt.prototype, {
-    getUpiQrUrl(order, amount) {
+    getUpiQrUrl(order, amount, upiAccount) {
         try {
-            const cfg = order?.config;
+            // upiAccount ({upi_id, upi_merchant_name}) is only passed by the Multi-UPI feature
+            const cfg = upiAccount || order?.config;
             if (!cfg?.upi_id) return "";
             amount = amount || grgOrderTotal(order).toFixed(2);
             const upi = _upiString(cfg, amount);
@@ -97,6 +98,11 @@ patch(OrderReceipt.prototype, {
     grgUpiData(order) {
         try {
             const cfg = order?.config;
+            // Multi-UPI rotation (only when its toggle is ON); otherwise original behaviour below
+            if (cfg?.show_upi_qr && cfg?.upi_multi_enabled && typeof this.grgUpiMultiData === "function") {
+                const multi = this.grgUpiMultiData(order);
+                if (multi) return multi; // null = rotation not active right now
+            }
             if (!cfg?.show_upi_qr || !cfg?.upi_id) return { show: false };
             const total = grgOrderTotal(order);
             if (!(total > 0)) return { show: false };

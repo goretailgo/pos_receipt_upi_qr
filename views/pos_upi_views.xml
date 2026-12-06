@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- UPI accounts -->
+    <record id="view_pos_upi_account_list" model="ir.ui.view">
+        <field name="name">pos.upi.account.list</field>
+        <field name="model">pos.upi.account</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="config_id"/>
+                <field name="name"/>
+                <field name="upi_id"/>
+                <field name="merchant_name" optional="hide"/>
+                <field name="limit_amount"/>
+                <field name="used_amount"/>
+                <field name="usage_percent" widget="progressbar"/>
+                <field name="is_current" string="Active QR"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_pos_upi_account" model="ir.actions.act_window">
+        <field name="name">UPI Numbers</field>
+        <field name="res_model">pos.upi.account</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+
+    <!-- UPI logs -->
+    <record id="view_pos_upi_log_list" model="ir.ui.view">
+        <field name="name">pos.upi.log.list</field>
+        <field name="model">pos.upi.log</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" decoration-warning="log_type == 'alert'" decoration-info="log_type == 'switch'"
+                  decoration-danger="log_type == 'blocked'" decoration-muted="log_type == 'reset'">
+                <field name="date"/>
+                <field name="config_id"/>
+                <field name="log_type"/>
+                <field name="account_id"/>
+                <field name="upi_id"/>
+                <field name="order_ref"/>
+                <field name="amount" sum="Total"/>
+                <field name="message"/>
+                <field name="user_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_pos_upi_log_pivot" model="ir.ui.view">
+        <field name="name">pos.upi.log.pivot</field>
+        <field name="model">pos.upi.log</field>
+        <field name="arch" type="xml">
+            <pivot string="UPI Collections">
+                <field name="account_id" type="row"/>
+                <field name="date" interval="day" type="col"/>
+                <field name="amount" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_pos_upi_log_graph" model="ir.ui.view">
+        <field name="name">pos.upi.log.graph</field>
+        <field name="model">pos.upi.log</field>
+        <field name="arch" type="xml">
+            <graph string="UPI Collections" type="bar">
+                <field name="account_id"/>
+                <field name="amount" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_pos_upi_log_search" model="ir.ui.view">
+        <field name="name">pos.upi.log.search</field>
+        <field name="model">pos.upi.log</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="order_ref"/>
+                <field name="upi_id"/>
+                <field name="account_id"/>
+                <field name="config_id"/>
+                <filter name="payments" string="Payments" domain="[('log_type', '=', 'payment')]"/>
+                <filter name="alerts" string="Alerts &amp; Switches" domain="[('log_type', 'in', ('alert', 'switch', 'blocked', 'reset'))]"/>
+                <separator/>
+                <filter name="filter_date" date="date" string="Date"/>
+                <group>
+                    <filter name="group_account" string="UPI Number" context="{'group_by': 'account_id'}"/>
+                    <filter name="group_type" string="Type" context="{'group_by': 'log_type'}"/>
+                    <filter name="group_config" string="Point of Sale" context="{'group_by': 'config_id'}"/>
+                    <filter name="group_day" string="Day" context="{'group_by': 'date:day'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_pos_upi_log" model="ir.actions.act_window">
+        <field name="name">UPI Payment Logs</field>
+        <field name="res_model">pos.upi.log</field>
+        <field name="view_mode">list,pivot,graph</field>
+        <field name="search_view_id" ref="view_pos_upi_log_search"/>
+    </record>
+
+    <menuitem id="menu_pos_upi_log" name="UPI Payment Logs" parent="point_of_sale.menu_point_rep"
+              action="action_pos_upi_log" sequence="90" groups="point_of_sale.group_pos_manager"/>
+    <menuitem id="menu_pos_upi_account" name="UPI Numbers" parent="point_of_sale.menu_point_config_product"
+              action="action_pos_upi_account" sequence="90" groups="point_of_sale.group_pos_manager"/>
+</odoo>

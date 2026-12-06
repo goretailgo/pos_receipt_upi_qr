@@ -10,12 +10,50 @@
                     <setting string="Enable UPI QR Code on Receipt" help="Show UPI QR Code on POS receipt so customers can pay by scanning">
                         <field name="pos_show_upi_qr" widget="boolean_toggle"/>
                     </setting>
-                    <setting string="UPI ID" help="Your UPI ID e.g. khatridesigner@upi or 9XXXXXXXXX@paytm">
+                    <setting string="UPI ID" help="Your UPI ID e.g. khatridesigner@upi or 9XXXXXXXXX@paytm" invisible="pos_upi_multi_enabled">
                         <field name="pos_upi_id" placeholder="e.g. khatridesigner@upi"/>
                     </setting>
                     <setting string="Merchant Name" help="Name shown on customer UPI payment screen">
                         <field name="pos_upi_merchant_name" placeholder="e.g. Khatri Designer"/>
                     </setting>
+                    <setting id="pos_upi_multi_setting" string="Multiple UPI Numbers (Rotation)"
+                             help="Use up to 5 UPI numbers with acceptance limits; QR auto-switches 1→2→…→5→1 when a number reaches the switch %"
+                             invisible="not pos_show_upi_qr">
+                        <field name="pos_upi_multi_enabled" widget="boolean_toggle"/>
+                    </setting>
+                </block>
+                <block id="pos_upi_multi_section" title="UPI Rotation &amp; Limits" invisible="not pos_show_upi_qr or not pos_upi_multi_enabled">
+                    <setting string="Limit Period" help="When the used amount of every UPI number restarts from zero">
+                        <field name="pos_upi_limit_period"/>
+                        <div class="mt-2">
+                            <button name="action_grg_upi_reset_usage" type="object" string="Reset usage now" icon="fa-refresh"
+                                    class="btn-link" confirm="Reset the used amount of all UPI numbers to zero and restart from UPI 1?"/>
+                        </div>
+                    </setting>
+                    <setting string="Switch At (%)" help="Notify POS and switch QR to the next UPI number at this % of its limit">
+                        <field name="pos_upi_alert_percent"/>
+                    </setting>
+                    <setting string="Count Payments Of" help="Only these payment methods count towards UPI limits. Empty = full order total of every receipt with the QR.">
+                        <field name="pos_upi_count_method_ids" widget="many2many_tags" placeholder="e.g. UPI"/>
+                    </setting>
+                    <setting string="Logs &amp; Report" help="Payments, 90% alerts and QR switches for this POS (also available inside POS → menu → UPI Logs)">
+                        <button name="action_grg_upi_open_logs" type="object" string="Open UPI Logs" icon="fa-list" class="btn-link"/>
+                    </setting>
+                    <div class="col-12 o_setting_box px-3">
+                        <div class="text-muted mb-1">UPI Numbers (max 5, order = rotation order; Limit 0 = no limit)</div>
+                        <field name="pos_upi_account_ids" nolabel="1">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="name" placeholder="UPI 1"/>
+                                <field name="upi_id" placeholder="9XXXXXXXXX@ybl"/>
+                                <field name="merchant_name" optional="hide"/>
+                                <field name="limit_amount"/>
+                                <field name="used_amount" readonly="1"/>
+                                <field name="usage_percent" widget="progressbar" readonly="1"/>
+                                <field name="is_current" readonly="1" string="Active QR"/>
+                            </list>
+                        </field>
+                    </div>
                 </block>
             </xpath>
         </field>

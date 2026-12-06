@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+
+    <!-- Burger menu entry (only when Multi-UPI is ON) -->
+    <t t-inherit="point_of_sale.Navbar" t-inherit-mode="extension">
+        <xpath expr="//DropdownItem[contains(@onSelected, 'closePos')]" position="before">
+            <DropdownItem t-if="showGrgUpiLogs" onSelected="() => this.openGrgUpiLogs()">
+                UPI Logs
+            </DropdownItem>
+        </xpath>
+    </t>
+
+    <t t-name="pos_receipt_qr.UpiLogsDialog">
+        <Dialog title="'UPI Payment Logs'" size="'xl'">
+            <div class="grg-upi-logs">
+                <!-- filters -->
+                <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                    <div class="btn-group">
+                        <t t-foreach="periods" t-as="p" t-key="p.key">
+                            <button t-attf-class="btn btn-sm {{ state.period === p.key ? 'btn-primary' : 'btn-outline-secondary' }}"
+                                    t-on-click="() => this.setPeriod(p.key)" t-esc="p.label"/>
+                        </t>
+                    </div>
+                    <select class="form-select form-select-sm w-auto" t-on-change="onAccountChange">
+                        <option value="">All UPI numbers</option>
+                        <t t-foreach="accounts" t-as="a" t-key="a.id">
+                            <option t-att-value="a.id" t-att-selected="isSelected(a)" t-esc="a.name + ' - ' + a.upi_id"/>
+                        </t>
+                    </select>
+                    <button class="btn btn-sm btn-outline-secondary ms-auto" t-on-click="() => this.load()">
+                        <i class="fa fa-refresh me-1"/>Refresh
+                    </button>
+                </div>
+
+                <div t-if="state.error" class="alert alert-warning py-2" t-esc="state.error"/>
+                <div t-if="pendingCount" class="alert alert-info py-2">
+                    <i class="fa fa-clock-o me-1"/><t t-esc="pendingCount"/> payment(s) waiting to sync with server.
+                </div>
+
+                <!-- per-UPI status / report cards -->
+                <div class="row g-2 mb-3">
+                    <t t-foreach="accounts" t-as="a" t-key="a.id">
+                        <div class="col-12 col-md-6 col-lg-4">
+                            <div t-attf-class="card h-100 {{ a.id === currentId ? 'border-primary border-2' : '' }}">
+                                <div class="card-body p-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <strong t-esc="a.name"/>
+                                        <span t-if="a.id === currentId" class="badge text-bg-primary">Active QR</span>
+                                    </div>
+                                    <div class="small text-muted" t-esc="a.upi_id"/>
+                                    <t t-if="a.limit">
+                                        <div class="progress my-1" style="height: 8px;">
+                                            <div t-attf-class="progress-bar {{ barClass(a) }}" t-att-style="barStyle(a)"/>
+                                        </div>
+                                        <div class="small">
+                                            Limit used: <t t-esc="fmt(a.used)"/> / <t t-esc="fmt(a.limit)"/>
+                                            (<t t-esc="a.percent"/>%)
+                                        </div>
+                                    </t>
+                                    <div t-else="" class="small">Limit used: <t t-esc="fmt(a.used)"/> · No limit</div>
+                                    <t t-set="accSum" t-value="summaryFor(a.id)"/>
+                                    <div class="small text-muted mt-1">
+                                        Selected range:
+                                        <t t-esc="accSum ? accSum.count : 0"/> payment(s) ·
+                                        <t t-esc="fmt(accSum ? accSum.amount : 0)"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                    <div t-if="!accounts.length" class="col-12 text-muted">No UPI numbers configured.</div>
+                </div>
+
+                <div class="d-flex justify-content-between border-top border-bottom py-2 mb-2">
+                    <span>Total collected (selected range): <strong t-esc="fmt(totalAmount)"/></span>
+                    <span><t t-esc="totalCount"/> payment(s)</span>
+                </div>
+
+                <!-- log feed -->
+                <div t-if="state.loading" class="text-center p-3"><i class="fa fa-circle-o-notch fa-spin"/></div>
+                <div t-elif="!logs.length" class="text-center text-muted p-3">No logs for this selection.</div>
+                <div t-else="" class="list-group" style="max-height: 45vh; overflow-y: auto;">
+                    <t t-foreach="logs" t-as="l" t-key="l.id">
+                        <div class="list-group-item d-flex gap-2 align-items-start" t-att-style="rowStyle(l.type)">
+                            <span t-attf-class="badge {{ typeBadge(l.type) }}" t-esc="l.type_label"/>
+                            <div class="flex-grow-1">
+                                <div>
+                                    <strong t-if="l.order_ref" t-esc="l.order_ref"/>
+                                    <span t-if="l.upi_name or l.upi_id" class="text-muted">
+                                        · <t t-esc="l.upi_name"/> (<t t-esc="l.upi_id"/>)
+                                    </span>
+                                </div>
+                                <div t-if="l.message" class="small" t-esc="l.message"/>
+                                <div class="small text-muted"><t t-esc="l.date"/> · <t t-esc="l.user"/></div>
+                            </div>
+                            <div t-if="l.type === 'payment'" class="fw-bold text-success text-nowrap" t-esc="fmt(l.amount)"/>
+                        </div>
+                    </t>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="() => this.props.close()">Close</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>
