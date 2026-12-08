@@ -45,6 +45,29 @@ class PosUpiAccount(models.Model):
             if count > MAX_UPI_ACCOUNTS:
                 raise ValidationError(_("You can configure a maximum of %s active UPI numbers per Point of Sale.", MAX_UPI_ACCOUNTS))
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('upi_id'):
+                vals['upi_id'] = vals['upi_id'].strip()
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if vals.get('upi_id'):
+            vals['upi_id'] = vals['upi_id'].strip()
+        return super().write(vals)
+
+    @api.constrains('upi_id', 'config_id')
+    def _check_unique_upi_id(self):
+        for acc in self:
+            upi = (acc.upi_id or '').strip().lower()
+            if not upi:
+                continue
+            others = self.with_context(active_test=False).search(
+                [('config_id', '=', acc.config_id.id), ('id', '!=', acc.id)])
+            if others.filtered(lambda o: (o.upi_id or '').strip().lower() == upi):
+                raise ValidationError(_("UPI ID '%s' is already added for this Point of Sale. Each UPI number must be different.", acc.upi_id))
+
     @api.constrains('limit_amount')
     def _check_limit(self):
         for acc in self:
