@@ -1,8 +1,15 @@
 # -*- coding: utf-8 -*-
+import re
+
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
 MAX_UPI_ACCOUNTS = 5
+
+# NPCI-style VPA: handle@psp  (handle: letters/digits . - _ ; psp: starts with a letter, letters/digits)
+UPI_ID_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{1,255}@[A-Za-z][A-Za-z0-9]{1,63}$')
+# handle that is a mobile number, optionally with +91/91 and a suffix like -2 / .1
+MOBILE_HANDLE_RE = re.compile(r'^(?:\+?91)?([6-9]\d{9})(?:[-._].*)?$')
 
 
 class PosUpiAccount(models.Model):
@@ -57,16 +64,33 @@ class PosUpiAccount(models.Model):
             vals['upi_id'] = vals['upi_id'].strip()
         return super().write(vals)
 
+    @api.model
+    def _grg_upi_key(self, upi_id):
+        """Identity of a UPI ID ignoring the bank/app part after '@'.
+        9876543210@ybl, +919876543210@axl and 9876543210-2@paytm all give '9876543210'."""
+        handle = (upi_id or '').strip().lower().split('@')[0]
+        m = MOBILE_HANDLE_RE.match(handle)
+        return m.group(1) if m else handle
+
     @api.constrains('upi_id', 'config_id')
-    def _check_unique_upi_id(self):
+    def _check_upi_id(self):
         for acc in self:
-            upi = (acc.upi_id or '').strip().lower()
-            if not upi:
-                continue
+            upi = (acc.upi_id or '').strip()
+            if not UPI_ID_RE.match(upi):
+                raise ValidationError(_(
+                    "'%(upi)s' is not a valid UPI ID.\n"
+                    "Use the format name@bank, e.g. 9876543210@ybl or shopname@okaxis "
+                    "(letters, digits, dot, hyphen or underscore before '@'; letters/digits after it; no spaces).",
+                    upi=acc.upi_id or ''))
+            key = self._grg_upi_key(upi)
             others = self.with_context(active_test=False).search(
                 [('config_id', '=', acc.config_id.id), ('id', '!=', acc.id)])
-            if others.filtered(lambda o: (o.upi_id or '').strip().lower() == upi):
-                raise ValidationError(_("UPI ID '%s' is already added for this Point of Sale. Each UPI number must be different.", acc.upi_id))
+            dup = others.filtered(lambda o: self._grg_upi_key(o.upi_id) == key)
+            if dup:
+                raise ValidationError(_(
+                    "UPI ID '%(new)s' uses the same number/name as '%(old)s' (%(label)s), which is already added "
+                    "for this Point of Sale. Each UPI number must be different.",
+                    new=acc.upi_id, old=dup[0].upi_id, label=dup[0].name))
 
     @api.constrains('limit_amount')
     def _check_limit(self):
